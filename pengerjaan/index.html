@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulasi Naive String Matching: Deteksi Fasilitas Destinasi Wisata</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Header Utama -->
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="badges">
+        <span class="badge badge-mint">Topik #115 · S1IF-13-04</span>
+        <span class="badge badge-yellow">Naive String Matching · O(n·m)</span>
+      </div>
+      <h1>&#128269; Simulasi Naive String Matching: Deteksi Fasilitas Destinasi Wisata</h1>
+    </div>
+    <div class="header-meta">
+      <div class="team-title">Indonesia Tourism Destination Dataset (437 Destinasi)</div>
+      <div class="team-members">Hassan Donny D. · Alif Rizki P. · Sukma Aditya R.</div>
+    </div>
+  </header>
+
+  <!-- Banner Notifikasi -->
+  <div id="alertBox" class="alert-box hidden" role="status" aria-live="polite"></div>
+
+  <main class="page-wrapper">
+    <!-- PANEL EKSPERIMEN HORIZONTAL (ATAS) -->
+    <section class="experiment-panel" aria-label="Panel Eksperimen">
+      <div class="panel-top-bar">
+        <div class="panel-title-wrap">
+          <h2>&#9881; Panel Eksperimen</h2>
+          <span id="datasetBadge" class="meta-pill">Memeriksa data.js...</span>
+        </div>
+        <div class="selftest-bar">
+          <button id="btnSelfTest" type="button" class="btn btn-secondary btn-sm">&#10004; Self-Test (8 Kasus)</button>
+          <span id="selfTestStatus" class="selftest-badge">Belum diuji</span>
+        </div>
+      </div>
+
+      <div class="control-cards-grid">
+        <!-- Kartu 1: Mode Eksperimen & Skenario -->
+        <div class="control-card">
+          <h3>1. Eksperimen &amp; Skenario</h3>
+          <div class="form-group">
+            <label for="experimentSelect">Mode Eksperimen</label>
+            <select id="experimentSelect">
+              <option value="A">Eksperimen A — Variasi n (Pola m Tetap)</option>
+              <option value="B">Eksperimen B — Variasi m (2..128, n = 5000)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="scenarioSelect">Skenario Uji</label>
+            <select id="scenarioSelect">
+              <option value="average">Average Case (Data Asli Wisata)</option>
+              <option value="best">Best Case (Mismatch Karakter ke-1)</option>
+              <option value="worst">Worst Case (Teks 'aaa...a' vs 'aaa...b')</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Kartu 2: Pola Fasilitas -->
+        <div class="control-card">
+          <h3>2. Pola Fasilitas (m)</h3>
+          <div class="form-group">
+            <label for="patternInput">Kata Kunci Pencarian</label>
+            <input id="patternInput" type="text" value="parkir" placeholder="Contoh: parkir" />
+            <p id="patternHint" class="helper-text">Pilih cepat atau ketik kata kunci fasilitas.</p>
+          </div>
+          <div class="preset-group">
+            <button type="button" class="preset-btn" data-pattern="parkir">parkir</button>
+            <button type="button" class="preset-btn" data-pattern="tiket">tiket</button>
+            <button type="button" class="preset-btn" data-pattern="toilet">toilet</button>
+            <button type="button" class="preset-btn" data-pattern="penginapan">penginapan</button>
+            <button type="button" class="preset-btn" data-pattern="musala">musala</button>
+          </div>
+        </div>
+
+        <!-- Kartu 3: Ukuran Input & K (Loop) -->
+        <div class="control-card">
+          <h3>3. Ukuran Input &amp; Ulangan</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inputSizeInput">Input Size (n)</label>
+              <input id="inputSizeInput" type="number" min="10" step="100" value="2000" />
+              <span class="mini-note">Min 10. Rekursif aman &le; 5000.</span>
+            </div>
+            <div class="form-group">
+              <label for="loopKInput">K (Loop)</label>
+              <input id="loopKInput" type="number" min="1" step="1" value="50" />
+              <span class="mini-note">Pengulangan rata-rata.</span>
+            </div>
+          </div>
+          <div class="info-mini">
+            <strong>Deret A:</strong> Rek (100–5000), Iter (+10000, 50000, 100000)<br />
+            <strong>Deret B:</strong> m = 2, 4, 8, 16, 32, 64, 128 (n = 5000)
+          </div>
+        </div>
+
+        <!-- Kartu 4: Tombol Eksekusi -->
+        <div class="control-card">
+          <h3>4. Jalankan Pengujian</h3>
+          <div class="button-grid">
+            <button id="btnRunIter" type="button" class="btn btn-iter">&#9654; Run Iterative</button>
+            <button id="btnRunRec" type="button" class="btn btn-rec">&#9654; Run Recursive</button>
+            <button id="btnRunBoth" type="button" class="btn btn-compare span-2">&#8644; Run Both (Compare)</button>
+            <button id="btnRunAll" type="button" class="btn btn-all span-2">&#9889; Jalankan Semua Ukuran</button>
+            <button id="btnReset" type="button" class="btn btn-reset span-2">&#8635; Reset Chart</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar Async -->
+      <div id="progressWrap" class="progress-wrap hidden">
+        <div class="progress-header">
+          <span id="progressText">Menjalankan benchmark...</span>
+          <span id="progressPercent">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DUA KOLOM DI BAWAH: KIRI (GRAFIK + TABEL) | KANAN (TEKS DESTINASI + HIGHLIGHT) -->
+    <section class="content-columns">
+      <!-- KOLOM KIRI: Grafik & Tabel -->
+      <div class="col-left">
+        <!-- Grafik Chart.js -->
+        <div class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>&#128200; Visualisasi Grafik Running Time</h2>
+              <p class="helper-text">
+                <span class="dot dot-mint"></span> Hijau Mint = Iteratif &nbsp;·&nbsp;
+                <span class="dot dot-yellow"></span> Kuning = Rekursif
+              </p>
+            </div>
+            <div class="chart-controls">
+              <div class="tab-group" role="tablist">
+                <button id="tabTime" type="button" class="tab-btn active">Waktu (ms)</button>
+                <button id="tabComparisons" type="button" class="tab-btn">Perbandingan Karakter</button>
+              </div>
+              <label class="toggle-log">
+                <input id="logScaleToggle" type="checkbox" />
+                <span>Skala Log</span>
+              </label>
+            </div>
+          </div>
+          <div class="chart-container">
+            <canvas id="benchmarkChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Tabel Rekaman Hasil -->
+        <div class="card">
+          <div class="card-header wrap-header">
+            <div>
+              <h2>&#128203; Tabel Rekaman Benchmark</h2>
+              <p class="helper-text">Hasil pengukuran nyata dari eksekusi di browser Anda.</p>
+            </div>
+            <div class="table-actions">
+              <button id="copyCsvBtn" type="button" class="btn btn-secondary btn-sm">Salin Hasil (CSV)</button>
+              <button id="exportCsvBtn" type="button" class="btn btn-secondary btn-sm">Export CSV</button>
+            </div>
+          </div>
+          <div class="table-wrapper">
+            <table id="resultTable">
+              <thead>
+                <tr>
+                  <th id="tableHeaderSize">Input Size (n)</th>
+                  <th>Iterative (ms)</th>
+                  <th>Recursive (ms)</th>
+                  <th>Perbandingan Iter</th>
+                  <th>Perbandingan Rek</th>
+                  <th>Jumlah Kemunculan</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="resultTableBody">
+                <tr>
+                  <td colspan="7" class="empty-cell">
+                    Belum ada data rekaman. Pilih skenario dan jalankan pengujian pada Panel Eksperimen.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM KANAN: Teks Uji & Destinasi Pariwisata dengan Highlight Magenta -->
+      <div class="col-right">
+        <div class="card">
+          <div class="card-header">
+            <h2>&#128270; Pratinjau Teks Uji &amp; Highlight</h2>
+            <span id="highlightMeta" class="meta-pill">Belum ada eksekusi</span>
+          </div>
+          <div id="highlightContainer" class="highlight-box">
+            Jalankan pengujian untuk melihat teks uji beserta sorotan magenta pada setiap kemunculan pola.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>&#127965; Destinasi Wisata yang Cocok</h2>
+            <span id="tourismCountBadge" class="meta-pill">0 destinasi</span>
+          </div>
+          <p class="helper-text" style="margin-bottom: 10px;">
+            Menampilkan destinasi dari <code>data.js</code> yang memuat kata kunci pada skenario <strong>Average Case</strong>.
+          </p>
+          <div id="tourismResults" class="tourism-list">
+            <div class="empty-state">
+              Pilih skenario Average Case dan jalankan pengujian untuk melihat daftar destinasi wisata.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
