@@ -1,0 +1,8 @@
+Eksperimen,Skenario,Pola,K,Waktu Run,panjang_pola_m,iterative_ms,recursive_ms,perbandingan_iter,perbandingan_rek,jumlah_kemunculan,status
+B,Worst Case,ab,50,2026-12-17 21:46:10,2,0.10000,0.13200,9998,9998,0,Identik
+B,Worst Case,aaab,50,2026-12-17 21:46:10,4,0.11400,0.20200,19988,19988,0,Identik
+B,Worst Case,aaaaaaab,50,2026-12-17 21:46:10,8,0.16600,0.38600,39944,39944,0,Identik
+B,Worst Case,aaaaaaaaaaaaaaab,50,2026-12-17 21:46:10,16,0.38200,0.84800,79760,79760,0,Identik
+B,Worst Case,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab,50,2026-12-17 21:46:10,32,0.78200,1.71400,159008,159008,0,Identik
+B,Worst Case,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab,50,2026-12-17 21:46:10,64,1.34200,2.88200,315968,315968,0,Identik
+B,Worst Case,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab,50,2026-12-17 21:46:10,128,2.34800,4.72000,623744,623744,0,Identik

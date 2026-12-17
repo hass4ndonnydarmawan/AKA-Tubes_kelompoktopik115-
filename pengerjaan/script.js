@@ -129,6 +129,11 @@ const dom = {
   tabTime: document.getElementById('tabTime'),
   tabComparisons: document.getElementById('tabComparisons'),
   logScaleToggle: document.getElementById('logScaleToggle'),
+  zoom5000Label: document.getElementById('zoom5000Label'),
+  zoom5000Toggle: document.getElementById('zoom5000Toggle'),
+  log2XLabel: document.getElementById('log2XLabel'),
+  log2XToggle: document.getElementById('log2XToggle'),
+  saveChartPngBtn: document.getElementById('saveChartPngBtn'),
   tableHeaderSize: document.getElementById('tableHeaderSize'),
   resultTableBody: document.getElementById('resultTableBody'),
   copyCsvBtn: document.getElementById('copyCsvBtn'),
@@ -137,6 +142,19 @@ const dom = {
 };
 
 let chartInstance = null;
+
+// Plugin latar belakang gelap solid agar ekspor PNG cocok untuk poster
+const backgroundDarkPlugin = {
+  id: 'customCanvasBackgroundColor',
+  beforeDraw(chart) {
+    const { ctx, width, height } = chart;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+  }
+};
 
 // =========================================================
 // 3. UTILITAS TAMPILAN & PEMBANGUN INPUT
@@ -157,6 +175,11 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function formatWaktuRun(dateObj) {
+  const pad = (v) => String(v).padStart(2, '0');
+  return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
 }
 
 function bangunTeksGabungan() {
@@ -191,11 +214,16 @@ function perbaruiStatusPolaUI() {
   const skenario = dom.scenarioSelect.value;
   const eksperimen = dom.experimentSelect.value;
 
-  if (eksperimen === 'B') {
+  // Tampilkan toggle grafik sesuai mode eksperimen aktif
+  if (eksperimen === 'A') {
+    dom.zoom5000Label.classList.remove('hidden');
+    dom.log2XLabel.classList.add('hidden');
+    dom.inputSizeInput.readOnly = false;
+  } else {
+    dom.zoom5000Label.classList.add('hidden');
+    dom.log2XLabel.classList.remove('hidden');
     dom.inputSizeInput.value = N_TETAP_EKSPERIMEN_B;
     dom.inputSizeInput.readOnly = true;
-  } else {
-    dom.inputSizeInput.readOnly = false;
   }
 
   if (skenario === 'worst') {
@@ -361,6 +389,7 @@ async function jalankanSeri(modeAlgoritma, daftarTitik) {
   }
 
   const eksperimen = dom.experimentSelect.value;
+  const waktuRunLabel = formatWaktuRun(new Date());
   aturStatusSibuk(true);
   let detailTerakhir = null;
 
@@ -435,6 +464,8 @@ async function jalankanSeri(modeAlgoritma, daftarTitik) {
         m: dataUji.pola.length,
         pola: dataUji.pola,
         skenario: dataUji.labelSkenario,
+        kLoop: valid.kLoop,
+        waktuRun: waktuRunLabel,
         iterMs: waktuIter,
         recMs: waktuRec,
         recStackLimit,
@@ -602,10 +633,17 @@ function renderTabel() {
 
 function renderGrafik() {
   const eksperimen = dom.experimentSelect.value;
-  const dataAktif = appState.records.filter((r) => r.eksperimen === eksperimen);
   const pakaiLog = dom.logScaleToggle.checked;
+  const zoom5000 = eksperimen === 'A' && dom.zoom5000Toggle.checked;
+  const pakaiLog2X = eksperimen === 'B' && dom.log2XToggle.checked;
   const ctx = document.getElementById('benchmarkChart').getContext('2d');
   const isWaktu = appState.chartTab === 'time';
+
+  const dataAktif = appState.records.filter((r) => {
+    if (r.eksperimen !== eksperimen) return false;
+    if (zoom5000 && r.axisValue > 5000) return false;
+    return true;
+  });
 
   const dataIter = [];
   const dataRec = [];
@@ -634,43 +672,63 @@ function renderGrafik() {
     chartInstance.destroy();
   }
 
-  // Eksperimen A memakai skala numerik proporsional (linear / log); Eksperimen B memakai skala log2 proporsional
-  const xScaleConfig =
-    eksperimen === 'A'
-      ? {
-          type: pakaiLog ? 'logarithmic' : 'linear',
-          ticks: {
-            color: '#94a3b8',
-            callback: (val) => Number(val).toString()
-          },
-          grid: { color: 'rgba(148, 163, 184, 0.12)' },
-          title: {
-            display: true,
-            color: '#cbd5e1',
-            text: 'Input Size (n karakter)'
-          }
-        }
-      : {
-          type: 'logarithmic',
-          min: 2,
-          max: 128,
-          afterBuildTicks: (axis) => {
-            axis.ticks = DERET_EKSPERIMEN_B_M.map((v) => ({ value: v }));
-          },
-          ticks: {
-            color: '#94a3b8',
-            callback: (val) => String(val)
-          },
-          grid: { color: 'rgba(148, 163, 184, 0.12)' },
-          title: {
-            display: true,
-            color: '#cbd5e1',
-            text: 'Panjang Pola m (skala log2 proporsional, n = 5000)'
-          }
-        };
+  let xScaleConfig;
+  if (eksperimen === 'A') {
+    xScaleConfig = {
+      type: pakaiLog ? 'logarithmic' : 'linear',
+      min: zoom5000 ? (pakaiLog ? 100 : 0) : undefined,
+      max: zoom5000 ? 5000 : undefined,
+      ticks: {
+        color: '#94a3b8',
+        callback: (val) => Number(val).toString()
+      },
+      grid: { color: 'rgba(148, 163, 184, 0.12)' },
+      title: {
+        display: true,
+        color: '#cbd5e1',
+        text: zoom5000 ? 'Input Size (n karakter, Zoom 0–5000)' : 'Input Size (n karakter)'
+      }
+    };
+  } else if (pakaiLog2X) {
+    xScaleConfig = {
+      type: 'logarithmic',
+      min: 2,
+      max: 128,
+      afterBuildTicks: (axis) => {
+        axis.ticks = DERET_EKSPERIMEN_B_M.map((v) => ({ value: v }));
+      },
+      ticks: {
+        color: '#94a3b8',
+        callback: (val) => String(val)
+      },
+      grid: { color: 'rgba(148, 163, 184, 0.12)' },
+      title: {
+        display: true,
+        color: '#cbd5e1',
+        text: 'Panjang Pola m (skala log2, n = 5000)'
+      }
+    };
+  } else {
+    xScaleConfig = {
+      type: 'linear',
+      min: 2,
+      max: 128,
+      ticks: {
+        color: '#94a3b8',
+        callback: (val) => String(val)
+      },
+      grid: { color: 'rgba(148, 163, 184, 0.12)' },
+      title: {
+        display: true,
+        color: '#cbd5e1',
+        text: 'Panjang Pola m (skala linear, n = 5000)'
+      }
+    };
+  }
 
   chartInstance = new Chart(ctx, {
     type: 'scatter',
+    plugins: [backgroundDarkPlugin],
     data: {
       datasets: [
         {
@@ -738,13 +796,16 @@ function buatKontenCsv() {
   if (!barisAktif.length) return null;
 
   const headerKolom = eksperimen === 'A' ? 'input_size_n' : 'panjang_pola_m';
-  const header = `${headerKolom},skenario,pola,iterative_ms,recursive_ms,perbandingan_iter,perbandingan_rek,jumlah_kemunculan,status`;
+  const header = `Eksperimen,Skenario,Pola,K,Waktu Run,${headerKolom},iterative_ms,recursive_ms,perbandingan_iter,perbandingan_rek,jumlah_kemunculan,status`;
 
   const isi = barisAktif.map((r) =>
     [
-      r.axisValue,
+      r.eksperimen,
       r.skenario,
       r.pola,
+      r.kLoop,
+      r.waktuRun,
+      r.axisValue,
       r.iterMs !== null ? r.iterMs.toFixed(5) : '',
       r.recStackLimit ? 'N/A (batas stack)' : r.recMs !== null ? r.recMs.toFixed(5) : '',
       r.compIter !== null ? r.compIter : '',
@@ -889,6 +950,23 @@ dom.tabComparisons.addEventListener('click', () => {
 });
 
 dom.logScaleToggle.addEventListener('change', renderGrafik);
+dom.zoom5000Toggle.addEventListener('change', renderGrafik);
+dom.log2XToggle.addEventListener('change', renderGrafik);
+
+dom.saveChartPngBtn.addEventListener('click', () => {
+  if (!chartInstance) {
+    tampilkanAlert('Grafik belum tersedia untuk disimpan.', 'warning');
+    return;
+  }
+  const url = chartInstance.toBase64Image('image/png', 1);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `grafik_naive_eksperimen_${dom.experimentSelect.value}_${appState.chartTab}.png`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  tampilkanAlert('Grafik PNG berlatar gelap berhasil disimpan.', 'success');
+});
 
 dom.copyCsvBtn.addEventListener('click', async () => {
   const csv = buatKontenCsv();
